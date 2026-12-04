@@ -1,0 +1,49 @@
+name: bda-spark
+
+x-spark: &spark
+  build: ./docker
+  image: bda-spark:3.5.10
+  volumes:
+    - ./:/work
+  working_dir: /work
+  entrypoint: ["/opt/spark/bin/spark-submit"]
+
+services:
+  # Compiles the Assignment 1 Scala application into a jar.
+  build-a1:
+    image: sbtscala/scala-sbt:eclipse-temurin-17.0.21.1_2_1.13.1_2.12.21
+    user: root
+    volumes:
+      - ./assignment-1-rdd:/app
+      - sbt-cache:/root/.cache
+      - sbt-home:/root/.sbt
+      - ivy-home:/root/.ivy2
+    working_dir: /app
+    command: ["sbt", "-batch", "package"]
+
+  a1:
+    <<: *spark
+    command:
+      - --class
+      - edu.amrita.bda.StudentAnalysis
+      - assignment-1-rdd/target/scala-2.12/student-performance-rdd_2.12-1.0.jar
+
+  a2:
+    <<: *spark
+    command: ["assignment-2-dataframes/sales_analysis.py"]
+
+  a3:
+    <<: *spark
+    command: ["assignment-3-mllib/diabetes_pipeline.py"]
+
+  # Spark UI for finished runs, rebuilt from spark-events/: http://localhost:18080
+  history:
+    <<: *spark
+    entrypoint: ["/opt/spark/bin/spark-class"]
+    command: ["org.apache.spark.deploy.history.HistoryServer"]
+    ports: ["18080:18080"]
+
+volumes:
+  sbt-cache:
+  sbt-home:
+  ivy-home:

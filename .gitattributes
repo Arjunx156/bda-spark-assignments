@@ -1,0 +1,6 @@
+# Scripts and configs run inside Linux containers, so keep LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.jar binary
+# Datasets are kept byte-for-byte, so their checksums match the sources.
+*.csv -text

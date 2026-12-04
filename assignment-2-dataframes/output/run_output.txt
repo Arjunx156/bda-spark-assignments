@@ -1,0 +1,323 @@
+
+== Tasks 1-2. Load the CSV into a DataFrame ==============================
+Loaded 5012 rows from sales_transactions.csv with an explicit schema
+
+== Task 3a. Schema and structure =========================================
+root
+ |-- transaction_id: string (nullable = true)
+ |-- product_name: string (nullable = true)
+ |-- category: string (nullable = true)
+ |-- store_location: string (nullable = true)
+ |-- quantity_sold: integer (nullable = true)
+ |-- unit_price: double (nullable = true)
+ |-- transaction_date: date (nullable = true)
+ |-- _corrupt_record: string (nullable = true)
+
+5012 rows x 7 columns. First five rows:
++--------------+------------------+-----------+--------------+-------------+----------+----------------+
+|transaction_id|      product_name|   category|store_location|quantity_sold|unit_price|transaction_date|
++--------------+------------------+-----------+--------------+-------------+----------+----------------+
+|     TXN100001|     Running Shoes|   Clothing|     Bengaluru|            3|   3027.46|      2025-01-01|
+|     TXN100002|Organic Honey 500g|  Groceries|         Kochi|            4|    404.37|      2025-01-01|
+|     TXN100003|  Basmati Rice 5kg|  Groceries|    Coimbatore|            7|    616.34|      2025-01-01|
+|     TXN100004|            Laptop|Electronics|    Coimbatore|            2|  56282.83|      2025-01-01|
+|     TXN100005|  Basmati Rice 5kg|  Groceries|        Mumbai|            2|    631.49|      2025-01-01|
++--------------+------------------+-----------+--------------+-------------+----------+----------------+
+only showing top 5 rows
+
+Summary of the numeric columns:
++-------+------------------+------------------+
+|summary|     quantity_sold|        unit_price|
++-------+------------------+------------------+
+|  count|              5003|              4994|
+|   mean| 3.544473316010394|3126.7428994793954|
+| stddev|2.7631715275533053| 6906.608547904733|
+|    min|                -3|            148.57|
+|    max|                12|          56573.24|
++-------+------------------+------------------+
+
+
+== Task 3b. Missing and invalid values ===================================
+Nulls per column (blank in the file, or a value that failed to parse):
++--------------+------------+--------+--------------+-------------+----------+----------------+
+|transaction_id|product_name|category|store_location|quantity_sold|unit_price|transaction_date|
++--------------+------------+--------+--------------+-------------+----------+----------------+
+|             0|          11|       0|             4|            9|        18|               6|
++--------------+------------+--------+--------------+-------------+----------+----------------+
+
+Rule violations:
++----------------+---------------------+------------------+----------------+-------------+
+|unparseable_rows|quantity_not_positive|price_not_positive|unknown_category|duplicate_ids|
++----------------+---------------------+------------------+----------------+-------------+
+|              19|                   15|                 0|              12|           12|
++----------------+---------------------+------------------+----------------+-------------+
+
+Unparseable rows, kept by PERMISSIVE mode with the raw line in _corrupt_record:
++--------------+----------+----------------+------------------------------------------------------------------+
+|transaction_id|unit_price|transaction_date|_corrupt_record                                                   |
++--------------+----------+----------------+------------------------------------------------------------------+
+|TXN100105     |NULL      |2025-01-07      |TXN100105,Wireless Earbuds,Electronics,Chennai,3,N/A,2025-01-07   |
+|TXN100350     |NULL      |2025-01-26      |TXN100350,Smartwatch,Electronics,Hyderabad,3,N/A,2025-01-26       |
+|TXN100706     |NULL      |2025-02-22      |TXN100706,Cotton Kurta,Clothing,Chennai,1,N/A,2025-02-22          |
+|TXN101148     |31632.56  |NULL            |TXN101148,LED Television,Electronics,Chennai,1,31632.56,12/07/2025|
+|TXN101256     |167.61    |NULL            |TXN101256,Sunflower Oil 1L,Groceries,Mumbai,6,167.61,12/07/2025   |
+|TXN101527     |1146.52   |NULL            |TXN101527,Formal Shirt,Clothing,Mumbai,3,1146.52,2025-02-30       |
+|TXN101643     |NULL      |2025-05-06      |TXN101643,Organic Honey 500g,Groceries,Mumbai,10,N/A,2025-05-06   |
+|TXN101827     |NULL      |2025-05-20      |TXN101827,Cotton Kurta,Clothing,Mumbai,3,N/A,2025-05-20           |
+|TXN102336     |4750.93   |NULL            |TXN102336,Smartwatch,Electronics,Hyderabad,3,4750.93,2025-13-05   |
+|TXN102412     |1000.96   |NULL            |TXN102412,Football,Sports,Chennai,1,1000.96,12/07/2025            |
+|TXN102578     |359.7     |NULL            |TXN102578,Organic Honey 500g,Groceries,Kochi,3,359.7,12/07/2025   |
+|TXN102667     |NULL      |2025-07-28      |TXN102667,Running Shoes,Clothing,Kochi,2,N/A,2025-07-28           |
+|TXN102743     |NULL      |2025-08-04      |TXN102743,Laptop,Electronics,Mumbai,2,N/A,2025-08-04              |
+|TXN103441     |NULL      |2025-09-29      |TXN103441,Football,Sports,Coimbatore,4,N/A,2025-09-29             |
+|TXN103449     |NULL      |2025-09-29      |TXN103449,Cricket Bat,Sports,Chennai,3,N/A,2025-09-29             |
+|TXN103743     |NULL      |2025-10-17      |TXN103743,Toor Dal 1kg,Groceries,Mumbai,4,N/A,2025-10-17          |
+|TXN103822     |NULL      |2025-10-21      |TXN103822,Toor Dal 1kg,Groceries,Bengaluru,8,N/A,2025-10-21       |
+|TXN104638     |NULL      |2025-12-04      |TXN104638,Filter Coffee 500g,Groceries,Chennai,12,N/A,2025-12-04  |
+|TXN104651     |NULL      |2025-12-04      |TXN104651,Sunflower Oil 1L,Groceries,Mumbai,1,N/A,2025-12-04      |
++--------------+----------+----------------+------------------------------------------------------------------+
+
+Examples of other invalid rows:
++--------------+-----------------+--------------+--------------+-------------+----------+----------------+
+|transaction_id|     product_name|      category|store_location|quantity_sold|unit_price|transaction_date|
++--------------+-----------------+--------------+--------------+-------------+----------+----------------+
+|     TXN100155| Wireless Earbuds|   Electronics|        Mumbai|           -1|   1882.84|      2025-01-12|
+|     TXN100448| Badminton Racket|        Sports|        Mumbai|            0|   1259.56|      2025-02-03|
+|     TXN100458|      Denim Jeans|      Clothing|       Chennai|           -1|   1495.63|      2025-02-03|
+|     TXN100529|    Running Shoes|      clothing|    Coimbatore|            2|   2727.96|      2025-02-08|
+|     TXN100554|        Air Fryer|home & kitchen|       Chennai|            2|   6175.26|      2025-02-10|
+|     TXN100793|             NULL|   Electronics|     Bengaluru|            2|   2523.71|      2025-03-01|
+|     TXN100814|Bluetooth Speaker|   electronics|        Mumbai|            2|   2544.27|      2025-03-04|
+|     TXN101024| Sunflower Oil 1L|     Groceries|       Chennai|           -2|    164.22|      2025-03-20|
++--------------+-----------------+--------------+--------------+-------------+----------+----------------+
+only showing top 8 rows
+
+
+== Cleaning ==============================================================
+  fix category case                 5012 ->  5012
+  drop unparseable rows             5012 ->  4993
+  drop rows with blanks             4993 ->  4964
+  drop quantity or price <= 0       4964 ->  4949
+  drop duplicate transaction_id     4949 ->  4937
+Clean rows: 4937 of 5012
+
+== Task 3c. Total sales amount per transaction ===========================
++--------------+------------------+-------------+----------+-----------+
+|transaction_id|      product_name|quantity_sold|unit_price|total_sales|
++--------------+------------------+-------------+----------+-----------+
+|     TXN100034|        Smartwatch|            1|  5,141.42|   5,141.42|
+|     TXN100037|      Cotton Kurta|            2|    901.99|   1,803.98|
+|     TXN100039|         Air Fryer|            3|  6,670.32|  20,010.96|
+|     TXN100045| Bluetooth Speaker|            2|  2,343.48|   4,686.96|
+|     TXN100046|  Badminton Racket|            4|  1,215.01|   4,860.04|
+|     TXN100064|        Smartwatch|            2|  4,801.05|   9,602.10|
+|     TXN100072|Filter Coffee 500g|            1|    315.22|     315.22|
+|     TXN100073|  Sunflower Oil 1L|           11|    153.67|   1,690.37|
++--------------+------------------+-------------+----------+-----------+
+only showing top 8 rows
+
+
+== Task 3d. Revenue by product category ==================================
++--------------+-------------+------------+----------+---------+
+|      category|      revenue|transactions|units_sold| avg_bill|
++--------------+-------------+------------+----------+---------+
+|   Electronics|17,455,458.90|        1001|      2019|17,438.02|
+|Home & Kitchen| 6,216,702.02|         766|      1550| 8,115.80|
+|      Clothing| 6,203,769.51|        1111|      3338| 5,583.95|
+|        Sports| 2,621,993.39|         693|      1795| 3,783.54|
+|     Groceries| 2,620,833.68|        1366|      8868| 1,918.62|
++--------------+-------------+------------+----------+---------+
+
+
+== Task 3e. Top five best-selling products ===============================
+By units sold:
++------------------+---------+----------+----------+
+|      product_name| category|units_sold|   revenue|
++------------------+---------+----------+----------+
+|  Sunflower Oil 1L|Groceries|      2244|356,349.75|
+|      Toor Dal 1kg|Groceries|      2113|345,473.27|
+|Filter Coffee 500g|Groceries|      1698|521,481.15|
+|Organic Honey 500g|Groceries|      1471|561,088.95|
+|  Basmati Rice 5kg|Groceries|      1342|836,440.56|
++------------------+---------+----------+----------+
+
+By revenue, for comparison:
++--------------+--------------+----------+------------+
+|  product_name|      category|units_sold|     revenue|
++--------------+--------------+----------+------------+
+|        Laptop|   Electronics|       105|5,550,146.05|
+|LED Television|   Electronics|       120|3,825,493.98|
+|    Smartphone|   Electronics|       194|3,540,348.37|
+|Water Purifier|Home & Kitchen|       165|2,063,993.56|
+|    Smartwatch|   Electronics|       406|1,953,638.44|
++--------------+--------------+----------+------------+
+
+
+== Task 3f. Revenue by store location ====================================
++--------------+------------+------------+--------+---------+
+|store_location|     revenue|transactions|avg_bill|share_pct|
++--------------+------------+------------+--------+---------+
+|     Bengaluru|8,887,065.09|        1079|8,236.39|     25.3|
+|        Mumbai|6,806,250.85|         994|6,847.33|     19.4|
+|       Chennai|6,569,945.39|        1019|6,447.44|     18.7|
+|     Hyderabad|5,488,267.13|         794|6,912.18|     15.6|
+|         Kochi|4,091,559.42|         567|7,216.15|     11.7|
+|    Coimbatore|3,275,669.62|         484|6,767.91|      9.3|
++--------------+------------+------------+--------+---------+
+
+Total revenue across all stores: ₹35,118,757.50
+
+== Task 3g. Transactions above ₹10,000 ===================================
+676 of 4937 transactions exceed ₹10,000. The ten largest:
++--------------+------------+--------------+-------------+----------+-----------+----------------+
+|transaction_id|product_name|store_location|quantity_sold|unit_price|total_sales|transaction_date|
++--------------+------------+--------------+-------------+----------+-----------+----------------+
+|     TXN101991|      Laptop|     Hyderabad|            3| 56,573.24| 169,719.72|      2025-06-01|
+|     TXN100091|      Laptop|    Coimbatore|            3| 56,524.80| 169,574.40|      2025-01-06|
+|     TXN103324|      Laptop|         Kochi|            3| 55,535.48| 166,606.44|      2025-09-20|
+|     TXN104500|      Laptop|        Mumbai|            3| 55,463.13| 166,389.39|      2025-11-25|
+|     TXN100692|      Laptop|     Bengaluru|            3| 54,896.80| 164,690.40|      2025-02-21|
+|     TXN102766|      Laptop|     Hyderabad|            3| 54,038.60| 162,115.80|      2025-08-06|
+|     TXN100172|      Laptop|         Kochi|            3| 53,515.39| 160,546.17|      2025-01-13|
+|     TXN103685|      Laptop|       Chennai|            3| 53,219.41| 159,658.23|      2025-10-13|
+|     TXN101372|      Laptop|     Bengaluru|            3| 52,895.94| 158,687.82|      2025-04-15|
+|     TXN104383|      Laptop|     Bengaluru|            3| 52,277.57| 156,832.71|      2025-11-19|
++--------------+------------+--------------+-------------+----------+-----------+----------------+
+only showing top 10 rows
+
+Where the large bills come from:
++--------------+-----+
+|      category|count|
++--------------+-----+
+|   Electronics|  299|
+|Home & Kitchen|  176|
+|      Clothing|  163|
+|        Sports|   38|
++--------------+-----+
+
+
+== Task 4. Grouping, aggregation, sorting and filtering ==================
+Revenue (₹) by store and category, one pivot:
++--------------+------------+--------------+------------+----------+----------+
+|store_location| Electronics|Home & Kitchen|    Clothing| Groceries|    Sports|
++--------------+------------+--------------+------------+----------+----------+
+|     Bengaluru|5,251,946.08|  1,273,857.22|1,245,370.58|554,464.05|561,427.16|
+|       Chennai|2,817,790.66|  1,135,666.10|1,576,684.75|499,293.08|540,510.80|
+|    Coimbatore|1,233,915.39|    833,934.77|  703,689.00|267,080.94|237,049.52|
+|     Hyderabad|2,640,542.69|  1,157,545.84|  752,180.25|445,978.20|492,020.15|
+|         Kochi|2,133,134.00|    625,427.77|  720,796.83|345,370.78|266,830.04|
+|        Mumbai|3,378,130.08|  1,190,270.32|1,205,048.10|508,646.63|524,155.72|
++--------------+------------+--------------+------------+----------+----------+
+
+Monthly revenue, sorted by month:
++-------+------------+------------+
+|  month|     revenue|transactions|
++-------+------------+------------+
+|2025-01|3,321,224.48|         410|
+|2025-02|2,677,544.88|         363|
+|2025-03|2,962,995.23|         396|
+|2025-04|2,638,891.21|         378|
+|2025-05|3,270,240.09|         415|
+|2025-06|2,616,707.89|         350|
+|2025-07|1,943,925.36|         361|
+|2025-08|2,623,631.36|         374|
+|2025-09|2,299,657.52|         368|
+|2025-10|3,721,394.71|         576|
+|2025-11|4,351,834.76|         552|
+|2025-12|2,690,710.01|         394|
++-------+------------+------------+
+
+Products with revenue above ₹25,00,000, highest first (a HAVING-style filter on an aggregate):
++--------------+------------+----------+
+|  product_name|     revenue|units_sold|
++--------------+------------+----------+
+|        Laptop|5,550,146.05|       105|
+|LED Television|3,825,493.98|       120|
+|    Smartphone|3,540,348.37|       194|
++--------------+------------+----------+
+
+Strongest category in each store, ranked with a window function:
++--------------+--------------+------------+----+
+|store_location|      category|     revenue|rank|
++--------------+--------------+------------+----+
+|     Bengaluru|   Electronics|5,251,946.08|   1|
+|     Bengaluru|Home & Kitchen|1,273,857.22|   2|
+|       Chennai|   Electronics|2,817,790.66|   1|
+|       Chennai|      Clothing|1,576,684.75|   2|
+|    Coimbatore|   Electronics|1,233,915.39|   1|
+|    Coimbatore|Home & Kitchen|  833,934.77|   2|
+|     Hyderabad|   Electronics|2,640,542.69|   1|
+|     Hyderabad|Home & Kitchen|1,157,545.84|   2|
+|         Kochi|   Electronics|2,133,134.00|   1|
+|         Kochi|      Clothing|  720,796.83|   2|
+|        Mumbai|   Electronics|3,378,130.08|   1|
+|        Mumbai|      Clothing|1,205,048.10|   2|
++--------------+--------------+------------+----+
+
+
+== Task 5. RDD vs DataFrame ==============================================
+Representation:
+  RDD element    : Row(transaction_id='TXN100034', product_name='Smartwatch', category='Electronics', store_location='Bengaluru', quantity_sold=1, unit_price=5141.42, transaction_date=datetime.date(2025, 1, 3), total_sales=5141.42)
+  DataFrame row  : schema struct<transaction_id:string,product_name:string,category:string,store_location:string,quantity_sold:int,unit_price:double,transaction_date:date,total_sales:double>
+Same question both ways (revenue per category). Results agree: True
+
+RDD lineage: opaque Python functions, run exactly as written:
+(8) PythonRDD[293] at RDD at PythonRDD.scala:53 []
+ |  MapPartitionsRDD[292] at mapPartitions at PythonRDD.scala:160 []
+ |  ShuffledRDD[291] at partitionBy at NativeMethodAccessorImpl.java:0 []
+ +-(8) PairwiseRDD[290] at reduceByKey at /work/assignment-2-dataframes/sales_analysis.py:272 []
+    |  PythonRDD[289] at reduceByKey at /work/assignment-2-dataframes/sales_analysis.py:272 []
+    |  MapPartitionsRDD[274] at javaToPython at NativeMethodAccessorImpl.java:0 []
+    |  MapPartitionsRDD[273] at javaToPython at NativeMethodAccessorImpl.java:0 []
+    |  SQLExecutionRDD[272] at javaToPython at NativeMethodAccessorImpl.java:0 []
+    ... (the cached DataFrame that feeds the RDD)
+
+DataFrame physical plan: Catalyst knows every column and operator, so it can optimise:
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[category#2311], functions=[sum(total_sales#3414)])
+   +- Exchange hashpartitioning(category#2311, 8), ENSURE_REQUIREMENTS, [plan_id=2173]
+      +- HashAggregate(keys=[category#2311], functions=[partial_sum(total_sales#3414)])
+         +- InMemoryTableScan [category#2311, total_sales#3414]
+               +- InMemoryRelation [transaction_id#0, product_name#1, category#2311, store_location#3, quantity_sold#4, unit_price#5, transaction_date#6, total_sales#3414], StorageLevel(disk, memory, deserialized, 1 replicas)
+    ... (the cached clean data)
+
+Revenue per category over 987,400 cached rows, best of three runs:
+                                    RDD    DataFrame
+  time (s)                         4.84         0.35
+  DataFrame was 13.7x faster. The RDD path ships every row to Python workers
+  and back; the DataFrame aggregates inside the JVM on Tungsten's binary rows with generated code.
+
+== Task 7. Lazy evaluation and query optimisation ========================
+Built read -> withColumn -> filter -> select -> filter -> filter in 290 ms.
+Jobs run so far: 0 (only a plan exists)
+
+The plan Spark will run, from what we wrote to what it executes:
+== Parsed Logical Plan ==
+'Filter ('total_sales > (1000 * 5))
++- Filter (quantity_sold#8593 > 1)
+   +- Project [product_name#8590, category#8591, quantity_sold#8593, total_sales#8603]
+      +- Filter (store_location#8592 = Kochi)
+         +- Project [transaction_id#8589, product_name#8590, category#8591, store_location#8592, quantity_sold#8593, unit_price#8594, transaction_date#8595, (cast(quantity_sold#8593 as double) * unit_price#8594) AS total_sales#8603]
+            +- Relation [transaction_id#8589,product_name#8590,category#8591,store_location#8592,quantity_sold#8593,unit_price#8594,transaction_date#8595] csv
+
+== Analyzed Logical Plan ==
+product_name: string, category: string, quantity_sold: int, total_sales: double
+Filter (total_sales#8603 > cast((1000 * 5) as double))
++- Filter (quantity_sold#8593 > 1)
+   +- Project [product_name#8590, category#8591, quantity_sold#8593, total_sales#8603]
+      +- Filter (store_location#8592 = Kochi)
+         +- Project [transaction_id#8589, product_name#8590, category#8591, store_location#8592, quantity_sold#8593, unit_price#8594, transaction_date#8595, (cast(quantity_sold#8593 as double) * unit_price#8594) AS total_sales#8603]
+            +- Relation [transaction_id#8589,product_name#8590,category#8591,store_location#8592,quantity_sold#8593,unit_price#8594,transaction_date#8595] csv
+
+== Optimized Logical Plan ==
+Project [product_name#8590, category#8591, quantity_sold#8593, (cast(quantity_sold#8593 as double) * unit_price#8594) AS total_sales#8603]
++- Filter (((isnotnull(store_location#8592) AND isnotnull(quantity_sold#8593)) AND isnotnull(unit_price#8594)) AND ((store_location#8592 = Kochi) AND ((quantity_sold#8593 > 1) AND ((cast(quantity_sold#8593 as double) * unit_price#8594) > 5000.0))))
+   +- Relation [transaction_id#8589,product_name#8590,category#8591,store_location#8592,quantity_sold#8593,unit_price#8594,transaction_date#8595] csv
+
+== Physical Plan ==
+*(1) Project [product_name#8590, category#8591, quantity_sold#8593, (cast(quantity_sold#8593 as double) * unit_price#8594) AS total_sales#8603]
++- *(1) Filter (((((isnotnull(store_location#8592) AND isnotnull(quantity_sold#8593)) AND isnotnull(unit_price#8594)) AND (store_location#8592 = Kochi)) AND (quantity_sold#8593 > 1)) AND ((cast(quantity_sold#8593 as double) * unit_price#8594) > 5000.0))
+   +- FileScan csv [product_name#8590,category#8591,store_location#8592,quantity_sold#8593,unit_price#8594] Batched: false, DataFilters: [isnotnull(store_location#8592), isnotnull(quantity_sold#8593), isnotnull(unit_price#8594), (stor..., Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/work/assignment-2-dataframes/data/sales_transactions.csv], PartitionFilters: [], PushedFilters: [IsNotNull(store_location), IsNotNull(quantity_sold), IsNotNull(unit_price), EqualTo(store_locati..., ReadSchema: struct<product_name:string,category:string,store_location:string,quantity_sold:int,unit_price:dou...
+
+count() is an action: it returned 157 rows in 585 ms and ran 2 job(s).

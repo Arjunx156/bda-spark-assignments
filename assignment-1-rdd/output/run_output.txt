@@ -1,0 +1,130 @@
+
+== Tasks 1-2. Student objects into an RDD ================================
+24 Student objects parallelized into RDD #0 with 4 partitions
+master = local[4], default parallelism = 4
+
+== Task 3a. All student records ==========================================
+  ID   Name                   Dept  Sem  Marks
+  101  Aarav Menon            CSE     5   88.5
+  102  Diya Nair              AIE     3   91.0
+  103  Rohan Iyer             ECE     5   67.5
+  104  Ananya Krishnan        CSE     7   79.0
+  105  Vikram Pillai          MECH    3   58.0
+  106  Meera Raghavan         EEE     5   82.5
+  107  Karthik Subramanian    AIE     5   73.0
+  108  Sneha Varma            CSE     3   94.0
+  109  Adithya Das            ECE     7   76.5
+  110  Lakshmi Prasad         MECH    5   69.0
+  111  Nikhil Rao             EEE     3   71.5
+  112  Priya Suresh           AIE     7   96.5
+  113  Harish Kumar           CSE     1   64.0
+  114  Kavya Mohan            ECE     3   85.0
+  115  Siddharth Menon        MECH    7   77.0
+  116  Gayathri Nambiar       EEE     7   89.0
+  117  Rahul Chandran         AIE     1   62.5
+  118  Nandana Ajith          CSE     5   74.5
+  119  Varun Shankar          ECE     1   55.0
+  120  Aishwarya Ramesh       MECH    1   81.0
+  121  Abhinav Joseph         EEE     1   66.0
+  122  Devika Unnikrishnan    AIE     3   87.5
+  123  Gokul Prakash          CSE     7   92.0
+  124  Riya Thomas            ECE     5   78.0
+
+== Task 3b. Students who scored more than 75 marks =======================
+  ID   Name                   Dept  Sem  Marks
+  112  Priya Suresh           AIE     7   96.5
+  108  Sneha Varma            CSE     3   94.0
+  123  Gokul Prakash          CSE     7   92.0
+  102  Diya Nair              AIE     3   91.0
+  116  Gayathri Nambiar       EEE     7   89.0
+  101  Aarav Menon            CSE     5   88.5
+  122  Devika Unnikrishnan    AIE     3   87.5
+  114  Kavya Mohan            ECE     3   85.0
+  106  Meera Raghavan         EEE     5   82.5
+  120  Aishwarya Ramesh       MECH    1   81.0
+  104  Ananya Krishnan        CSE     7   79.0
+  124  Riya Thomas            ECE     5   78.0
+  115  Siddharth Menon        MECH    7   77.0
+  109  Adithya Das            ECE     7   76.5
+14 of 24 students scored more than 75
+
+== Task 3c. Number of students in each department ========================
+  AIE    5 students
+  CSE    6 students
+  ECE    5 students
+  EEE    4 students
+  MECH   4 students
+
+== Task 3d. Average marks ================================================
+Average marks of all 24 students: 77.44
+Average marks per department:
+  AIE    82.10
+  CSE    82.00
+  EEE    77.25
+  ECE    72.40
+  MECH   71.25
+
+== Task 3e. Student with the highest marks ===============================
+Priya Suresh (ID 112, AIE, semester 7) with 96.5 marks
+
+== Task 4. Transformations vs actions ====================================
+  operation                      kind           records   time ms  returns
+  filter(department == CSE)      transformation       0     13.58  RDD #19 (MapPartitionsRDD)
+  map(name.toUpperCase)          transformation       0     13.21  RDD #20 (MapPartitionsRDD)
+  count()                        action              24    112.55  Long 6
+  first()                        action               1    108.16  String AARAV MENON
+  collect()                      action              24     91.22  Array(AARAV MENON, ANANYA KRISHNAN, SNEHA VARMA, HARISH KUMAR, NANDANA AJITH, GOKUL PRAKASH)
+Transformations touch no records and launch no job: they only add a step to the lineage.
+Their few milliseconds are the driver checking that each closure can be serialized.
+count() and collect() each launch a job that re-reads all 24 source records.
+first() stops as soon as it finds one CSE student, so it touched a single record.
+
+== Task 5. Lazy evaluation ===============================================
+Defined map -> filter -> map in 27.2 ms. Records evaluated: 0 (nothing has run yet)
+count() #1 found 13 senior students. Records evaluated: 24 (the chain ran once, as one stage)
+count() #2 -> records evaluated: 48 (no cache, so Spark replayed the lineage from the source)
+cache() then count() #3 -> records evaluated: 72 (computed once more and kept in memory)
+count() #4 -> records evaluated: 72 (read from cached partitions; the first map() never ran)
+Best senior marks per department: AIE 96.5, CSE 92.0, ECE 78.0, EEE 89.0, MECH 77.0
+Collecting the reduceByKey result twice runs two jobs, but the second skips its map stage
+because the shuffle files already exist. The Spark UI lists it as a skipped stage.
+
+== Task 6. Lineage and DAG ===============================================
+report.toDebugString (each indent step is a shuffle boundary, i.e. a new stage):
+(4) MapPartitionsRDD[29] at mapValues at StudentAnalysis.scala:161 []
+ |  MapPartitionsRDD[28] at join at StudentAnalysis.scala:161 []
+ |  MapPartitionsRDD[27] at join at StudentAnalysis.scala:161 []
+ |  CoGroupedRDD[26] at join at StudentAnalysis.scala:161 []
+ |  ShuffledRDD[13] at reduceByKey at StudentAnalysis.scala:64 []
+ +-(4) MapPartitionsRDD[12] at map at StudentAnalysis.scala:64 []
+    |  students ParallelCollectionRDD[0] at parallelize at StudentAnalysis.scala:47 []
+ |  MapPartitionsRDD[17] at mapValues at StudentAnalysis.scala:77 []
+ |  ShuffledRDD[16] at aggregateByKey at StudentAnalysis.scala:76 []
+ +-(4) MapPartitionsRDD[15] at map at StudentAnalysis.scala:75 []
+    |  students ParallelCollectionRDD[0] at parallelize at StudentAnalysis.scala:47 []
+  AIE   5 students, average 82.10
+  CSE   6 students, average 82.00
+  ECE   5 students, average 72.40
+  EEE   4 students, average 77.25
+  MECH  4 students, average 71.25
+perDept and deptAvg share HashPartitioner(4), so the join needs no new shuffle,
+and their map stages were already run in tasks 3c and 3d, so the UI shows them as skipped.
+
+== Task 7. How the work is split across the cluster ======================
+4 partitions -> 4 tasks per stage, run on 4 cores
+  partition 0 -> stage 26, task  89, executor driver, thread 'Executor task launch worker for task 0.0 in stage 26.0 (TID 89)'
+      students 101, 102, 103, 104, 105, 106
+  partition 1 -> stage 26, task  90, executor driver, thread 'Executor task launch worker for task 1.0 in stage 26.0 (TID 90)'
+      students 107, 108, 109, 110, 111, 112
+  partition 2 -> stage 26, task  91, executor driver, thread 'Executor task launch worker for task 2.0 in stage 26.0 (TID 91)'
+      students 113, 114, 115, 116, 117, 118
+  partition 3 -> stage 26, task  92, executor driver, thread 'Executor task launch worker for task 3.0 in stage 26.0 (TID 92)'
+      students 119, 120, 121, 122, 123, 124
+
+reduceByKey sends each department to one of 4 reduce tasks (HashPartitioner):
+  reduce partition 0 <- (empty)
+  reduce partition 1 <- AIE, CSE, EEE, MECH
+  reduce partition 2 <- (empty)
+  reduce partition 3 <- ECE
+Hashing five keys into four buckets is not guaranteed to balance: here one reduce task
+does most of the work while others sit idle. On large data this is the data-skew problem.

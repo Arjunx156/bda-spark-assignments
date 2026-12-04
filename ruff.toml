@@ -1,0 +1,5 @@
+line-length = 120
+target-version = "py310"  # the Python inside the Spark image
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
